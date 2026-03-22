@@ -35,8 +35,12 @@ class Node:
     def __eq__(self, other):
         return isinstance(other, Node) and self.state == other.state
 
-#Q2  expliquez __rep__, __len__, __lt__, __eq__
-   
+#Q2  expliquez __repr__, __len__, __lt__, __eq__
+
+# __repr__ : utilise pour representer un noued, permettre aussi l'appelle a la fonction print
+# __len__  : utilise pour definir la longuer d'un noued
+# __lt__   : utilise pour definir comment on peut dire q'un noued est petit qu'un autre noeud
+# __eq__   : utilise pour deinir comment on peut dire que deux noued sont egaux 
 
 ################ Les noeuds spécieux
 # Indicates an algorithm couldn't find a solution (chemin coût infini)
@@ -58,7 +62,6 @@ class Problem(object):
         self.__dict__.update(initial=initial, goal=goal, **kwds) 
         
     #Q3expliquez **kwds     
- 
 
     def actions(self, state):        raise NotImplementedError
     def result(self, state, action): raise NotImplementedError
@@ -103,15 +106,13 @@ def path_actions(node):
 ######méthode pour trouver le chemin pour la solution
 def path_states(node):
     "The sequence of states to get to this node."
-    if node in (cutoff, failure, None): 
+    if node in (cutoff, Failure, None): 
         return []
     return path_states(node.parent) + [node.state]
 
 
 
 ######### QUEUES #########
-
-
 
 FIFOQueue = deque
 
@@ -120,11 +121,31 @@ LIFOQueue = list
 #Expliquer  comment on peut réaliser les opérations 
 #pour ajouter et pour enléver un élément dans ces structures de données.
 
+"""------------- queue = deque() ------------------------
 
+ajouter un element 
+append : ajouter un element a la fin de la pile  : queue.append(element) 
+appendleft : ajouter un element au sommet de la pile  : queue.appendleft(element) 
+
+enlever un element : 
+
+pop : pour retirer un element de la fin de la file : queue.pop()
+popleft : pour retirer un element du sommet de la file : queue.popleft()
+"""
+
+
+"""------------------------- list ------------------------
+l = list()
+ajouter un element a la fin de la list : l.append(element)
+retirer un element de la fin de la list : l.pop()
+
+"""
 
 ###### On va définir une sous classe de Problem  RouteProblem
 #####On passera  dictionnaires (**kwds) pour les liens entre ville)
 #####et pour les locations
+
+
 
 class RouteProblem(Problem):
     """A problem to find a route between locations on a `Map`.
@@ -219,14 +240,13 @@ def is_cycle(node, k=30):
 
 ##########
 
-
-
 def BFS_tree(problem):
     
-    #Largeur d'abord il peut y avoir de répétitions des noeuds.
+    """largeur d'abord il peut y avoir de répétitions des noeuds.
+    """
     
 
-    node = Node(problem.initial)
+    node = node(problem.initial)
     if problem.is_goal(problem.initial):
         return node
     frontier = FIFOQueue([node])
@@ -241,7 +261,7 @@ def BFS_tree(problem):
             if problem.is_goal(etat):
                 return node_child
             frontier.appendleft(node_child)
-    return failure
+    return Failure
 
 #############
 
@@ -271,55 +291,90 @@ def BFS_graph(problem):
                 if etat not in reached :
                     reached.add(etat)
                     frontier.appendleft(node_child)   
-    return failure
+    return Failure  
 
 
 ################################
+
 def DFS_tree(problem):
-    
+
     "Profondeur d'abord il peut y avoir de répétitions des noeuds "
-    
-    pass
-    
-    
-    
 
-    
-    
+    node = Node(problem.initial)    
+    frontier = LIFOQueue([node])
 
+    while frontier : 
+        node = frontier.pop() 
+        
+        if problem.is_goal(node.state) : return node 
+        
+        for child in reversed(list(expand(problem , node))): 
+            if is_cycle(child) : continue
+            frontier.append(child)
+    
+            
+    return Failure            
+        
 #############
-
 
 def DFS_graph(problem):
     
     "Profondeur d'abord il peut y avoir de répétitions des noeuds "
-    
-    pass
-    
-    
+    node = Node(problem.initial)    
+    seen = set()
+    frontier = LIFOQueue([node])
 
+    while frontier : 
+        node = frontier.pop() 
 
+        if node.state in seen : continue 
+        seen.add(node.state)
+
+        if problem.is_goal(node.state) :
+            return node  
+        
+        for child in reversed(list(expand(problem , node))): 
+            if child.state in seen : 
+                continue 
+            frontier.append(child)
+            
+    return Failure            
+    
 ##################
 
-    
 ######################
-
 
 def depth_limited_search(problem, limit=10):
     "Search deepest nodes in the search tree first."
-    pass
+    node = Node(problem.initial)
+    frontier = LIFOQueue([node])
+    result = Failure 
+    while frontier : 
+        node = frontier.pop()
 
+        if problem.is_goal(node.state) : 
+            return node 
+        
+        if len(node) > limit : 
+            result = cutoff
+            continue 
+
+        for child in reversed(list(expand(problem , node))) :
+            if is_cycle(child) : continue
+            frontier.append(child)
+
+    return result 
 
 ####################
 
 def iterative_deepening_search(problem):
     "Do depth-limited search with increasing depth limits."
-    pass
+    for limit in range(sys.maxsize) : 
+        result = depth_limited_search(problem , limit)  
+        if result != cutoff : 
+            return result 
+    return Failure 
         
-        
-
-        
-
 #We'll use CountCalls to wrap a Problem object in such a way that calls
 # to its methods are delegated to the original problem, but each call increments a counter.
 # Once we've solved the problem, we print out summary statistics.
@@ -343,43 +398,43 @@ def reportStatistics( methode, probleme):
      print('{:9} nodes |{:9} goal |{:5} cost '.format(
            counts['result'], counts['is_goal'], counts['cost']))
      
-     
-     
-        
-
-  
-    
 def main():
-    
-    
-    
     
 #####################
     
-
 #Question1: exemples simples pour comprendre la classe  Map"
  
-    exemple1 = Map([('s','a'),('s','b'), ('s','d'),('a','c'), ('b','d'),('c','d'),('c','g'),
-           ('d','g')], directed=True) 
-    #print("affichage distances \n",exemple1.distances)
-    #print("affichage voisins \n", exemple1.neighbors)
+    # exemple1 = Map([('s','a'),('s','b'), ('s','d'),('a','c'), ('b','d'),('c','d'),('c','g'),
+    #        ('d','g')], directed=True) 
+    # print("Unweighted Directed Map")
+    # print("------------------------------------------------")
+    # print("affichage distances : \n",exemple1.distances)
+    # print("------------------------------------------------")
+    # print("affichage voisins : \n", exemple1.neighbors)
+    # print("------------------------------------------------")
     
-    
-    exemple2 = Map([('s','a'),('s','b'), ('s','d'),('a','c'),('c','b'),('b','a'),('d','b'),('c','g')], 
-                   directed=False)
-    #print("affichage distances \n",exemple2.distances)
-    #print("affichage voisins \n", exemple2.neighbors)
+    # exemple2 = Map([('s','a'),('s','b'), ('s','d'),('a','c'),('c','b'),('b','a'),('d','b'),('c','g')], 
+    #                directed=False)
+    # print("Unweighted Undirected Map")
+    # print("------------------------------------------------")
+    # print("affichage distances : \n",exemple2.distances)
+    # print("------------------------------------------------")
+    # print("affichage voisins : \n", exemple2.neighbors)
+    # print("------------------------------------------------")
   
-    exemple3 = Map({('s','a'):1,('s','b'):2, ('s','d'):3,('a','c'):4,('c','b'):5,('b','a'):6,
-                    ('d','b'):7,('c','g'):8}, directed=True)
-    #print("affichage distances \n",exemple3.distances)
-    #print("affichage voisins \n", exemple3.neighbors)
+    # exemple3 = Map({('s','a'):1,('s','b'):2, ('s','d'):3,('a','c'):4,('c','b'):5,('b','a'):6,
+    #                 ('d','b'):7,('c','g'):8}, directed=True)
+    # print("Weighted Directed Map")
+    # print("------------------------------------------------")
+    # print("affichage distances \n",exemple3.distances)
+    # print("------------------------------------------------")
+    # print("affichage voisins \n", exemple3.neighbors)
+    # print("------------------------------------------------")
     
-    
-    exempleCours = Map({('s','d'):3, ('s','e'):9, ('s','p'):1, ('d','b'):1,
-    ('d','c'):8, ('d','e'):2,('b','a'):2, ('c', 'a'):2, ('h', 'p'):2, ('h', 'q'):1,
-    ('e', 'h'):8, ('e', 'r'):2, ('r', 'f'):1, ('f', 'c'):5 , ('f', 'g'):2}, 
-                       directed=True);
+    # exempleCours = Map({('s','d'):3, ('s','e'):9, ('s','p'):1, ('d','b'):1,
+    # ('d','c'):8, ('d','e'):2,('b','a'):2, ('c', 'a'):2, ('h', 'p'):2, ('h', 'q'):1,
+    # ('e', 'h'):8, ('e', 'r'):2, ('r', 'f'):1, ('f', 'c'):5 , ('f', 'g'):2}, 
+    #                    directed=True);
     #print("affichage distances \n",exempleCours.distances)
     #print("affichage voisins \n", exempleCours.neighbors)
     
@@ -392,13 +447,13 @@ def main():
    
     #p1 =RouteProblem('s','g', map = exempleCours)
     
-    #print("BFS_tree")
-    #print(path_states(BFS_tree(p1)))
-    #reportStatistics(BFS_tree,p1)
+    print("BFS_tree")
+    print(path_states(BFS_tree(p1)))
+    reportStatistics(BFS_tree,p1)
     
-    #print("BFS_graph")
-    #print(path_states(BFS_graph(p1)))
-    #reportStatistics(BFS_graph,p1)
+    print("BFS_graph")
+    print(path_states(BFS_graph(p1)))
+    reportStatistics(BFS_graph,p1)
 #Question3
 
     #print("DFS_tree")
@@ -437,13 +492,13 @@ def main():
     #r4 = RouteProblem('O', 'M', map=romania)
 
 
-    print("BFS_tree")
-    print(path_states(BFS_tree(r1)))
-    reportStatistics(BFS_tree,r1)
+    # print("BFS_tree")
+    # print(path_states(BFS_tree(r1)))
+    # reportStatistics(BFS_tree,r1)
 
-    print("BFS_graph")
-    print(path_states(BFS_graph(r1)))
-    reportStatistics(BFS_graph,r1)
+    # print("BFS_graph")
+    # print(path_states(BFS_graph(r1)))
+    # reportStatistics(BFS_graph,r1)
 
 
    # print("DFS_tree")
@@ -454,12 +509,9 @@ def main():
     print(path_states(DFS_graph(r1)))
     reportStatistics(DFS_graph,r1)
 
- 
     print("DFS_rec_graph")
     print(path_states(DFS_rec_graph(r1)))
     reportStatistics(DFS_rec_graph,r1)
- 
-    
     
     print("DFS_limited")
     print(path_states(depth_limited_search(r1)))
@@ -469,7 +521,6 @@ def main():
     print(path_states(iterative_deepening_search(r1)))
     reportStatistics(iterative_deepening_search,r1)
     
-    
     print("BFS_tree")
     print(path_states(BFS_tree(r3)))
     reportStatistics(BFS_tree,r3)
@@ -477,7 +528,6 @@ def main():
     print("BFS_graph")
     print(path_states(BFS_graph(r3)))
     reportStatistics(BFS_graph,r3)
-
 
     print("DFS_tree")
     print(path_states(DFS_tree(r3)))
@@ -487,9 +537,6 @@ def main():
     print(path_states(DFS_graph(r3)))
     reportStatistics(DFS_graph,r3)
     
-    
- 
-    
     print("DFS_limited")
     print(path_states(depth_limited_search(r3)))
     reportStatistics(depth_limited_search,r3)
@@ -497,8 +544,6 @@ def main():
     print("iterative_deeping")
     print(path_states(iterative_deepening_search(r3)))
     reportStatistics(iterative_deepening_search,r3)
-    
-
     
     print("BFS_graph")
     print(path_states(BFS_graph(r5)))
@@ -515,8 +560,6 @@ def main():
 
     """
 #Question0:  Complétez les fonctions avec pass"
- 
- 
 
 """ On a créé un graphe orienté à partir de la liste des arcs
 Dessinez le graphe exemple1"""
@@ -571,8 +614,6 @@ p1 =RouteProblem('s','x', map = exemple1)"""
 
 #Vous allez considérer maintenant pour DFS_tree la version qui était en commentaire
     
-
-
 
 
 if __name__ == '__main__':
