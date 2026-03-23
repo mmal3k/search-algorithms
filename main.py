@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 
 from base import Node, Problem, Map, RouteProblem, path_states, path_actions, reportStatistics, CountCalls
+from pancake import PancakeProblem
 from algorithms.uninformed.BFS_tree import BFS_tree
 from algorithms.uninformed.BFS_graph import BFS_graph
 from algorithms.uninformed.DFS_tree import DFS_tree
@@ -50,23 +51,30 @@ retirer un element de la fin de la list : l.pop()
 """
 
 
-def show_graph(problem):
-    print("\nGraph:")
-    for state, neighbors in problem.map.neighbors.items():
-        links = "  |  ".join("{} (cost: {})".format(n, problem.map.distances[state, n]) for n in neighbors)
-        print("  {:<5} -->  {}".format(state, links))
+def show_problem(problem):
+    if isinstance(problem, RouteProblem):
+        print("\nGraph:")
+        for state, neighbors in problem.map.neighbors.items():
+            links = "  |  ".join("{} (cost: {})".format(n, problem.map.distances[state, n]) for n in neighbors)
+            print("  {:<5} -->  {}".format(state, links))
+    elif isinstance(problem, PancakeProblem):
+        print("\nInitial state: {}".format(problem.initial))
+        print("Goal state:    {}".format(problem.goal))
     print()
-
 
 def compare(label, problem, algorithms):
     print("\n========== {} ==========".format(label))
-    show_graph(problem)
+    show_problem(problem)
     print("{:<30} {:<50} {:>6} {:>7}".format("Algorithm", "Path", "Cost", "Nodes"))
     print("-" * 97)
     for algo in algorithms:
         prob = CountCalls(problem)
         soln = algo(prob)
-        path = " -> ".join(str(s) for s in path_states(soln))
+        full_path = path_states(soln)
+        if len(full_path) > 5:
+            path = "{} -> ... -> {}".format(full_path[0], full_path[-1])
+        else:
+            path = " -> ".join(str(s) for s in full_path)
         cost = int(soln.path_cost)
         nodes = prob._counts['result']
         print("{:<30} {:<50} {:>6} {:>7}".format(algo.__name__, path, cost, nodes))
@@ -123,20 +131,34 @@ def main():
     r2 = RouteProblem('P', 'T', map=romania)
     r3 = RouteProblem('N', 'L', map=romania)
 
+    c1 = PancakeProblem((4, 6, 2, 5, 1, 3))
+    c2 = PancakeProblem((1, 3, 7, 5, 2, 6, 4))
+    c3 = PancakeProblem((1, 7, 2, 6, 3, 5, 4))
+    c4 = PancakeProblem((1, 3, 5, 7, 9, 2, 4, 6, 8))
+
     algos_uninformed = [BFS_tree, BFS_graph, DFS_tree, DFS_graph, depth_limited_search, iterative_deepening_search]
     algos_all = algos_uninformed + [uniformed_cost_search, greedy, astar_tree, astar_graph]
+    algos_pancake = [BFS_graph, DFS_graph, uniformed_cost_search, greedy, astar_tree, astar_graph]
 
     menu = {
-        '1': ("Map examples",         lambda: show_map_examples()),
+        '1': ("Map examples",             lambda: show_map_examples()),
         '2': ("p1: S->G (exempleExamen)", lambda: compare("p1: S->G (exempleExamen)", p1, algos_all)),
-        '3': ("r1: A->B (Romania)",   lambda: compare("r1: A->B", r1, algos_all)),
-        '4': ("r2: P->T (Romania)",   lambda: compare("r2: P->T", r2, algos_all)),
-        '5': ("r3: N->L (Romania)",   lambda: compare("r3: N->L", r3, algos_all)),
-        '6': ("All",                  lambda: [show_map_examples(),
-                                               compare("p1: S->G (exempleExamen)", p1, algos_all),
-                                               compare("r1: A->B", r1, algos_all),
-                                               compare("r2: P->T", r2, algos_all),
-                                               compare("r3: N->L", r3, algos_all)]),
+        '3': ("r1: A->B (Romania)",       lambda: compare("r1: A->B", r1, algos_all)),
+        '4': ("r2: P->T (Romania)",       lambda: compare("r2: P->T", r2, algos_all)),
+        '5': ("r3: N->L (Romania)",       lambda: compare("r3: N->L", r3, algos_all)),
+        '6': ("Pancake c1",               lambda: compare("c1: (4,6,2,5,1,3)", c1, algos_pancake)),
+        '7': ("Pancake c2",               lambda: compare("c2: (1,3,7,5,2,6,4)", c2, algos_pancake)),
+        '8': ("Pancake c3",               lambda: compare("c3: (1,7,2,6,3,5,4)", c3, algos_pancake)),
+        '9': ("Pancake c4",               lambda: compare("c4: (1,3,5,7,9,2,4,6,8)", c4, algos_pancake)),
+        'a': ("All Romania",              lambda: [show_map_examples(),
+                                                   compare("p1: S->G (exempleExamen)", p1, algos_all),
+                                                   compare("r1: A->B", r1, algos_all),
+                                                   compare("r2: P->T", r2, algos_all),
+                                                   compare("r3: N->L", r3, algos_all)]),
+        'b': ("All Pancake",              lambda: [compare("c1: (4,6,2,5,1,3)", c1, algos_pancake),
+                                                   compare("c2: (1,3,7,5,2,6,4)", c2, algos_pancake),
+                                                   compare("c3: (1,7,2,6,3,5,4)", c3, algos_pancake),
+                                                   compare("c4: (1,3,5,7,9,2,4,6,8)", c4, algos_pancake)]),
     }
 
     while True:

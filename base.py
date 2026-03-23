@@ -43,16 +43,22 @@ def expand(problem, node):
 
 def path_actions(node):
     "The sequence of actions to get to this node."
-    if node.parent is None:
-        return []
-    return path_actions(node.parent) + [node.action]
+    actions = []
+    while node.parent is not None:
+        actions.append(node.action)
+        node = node.parent
+    return actions[::-1]
 
 
 def path_states(node):
     "The sequence of states to get to this node."
     if node in (cutoff, Failure, None):
         return []
-    return path_states(node.parent) + [node.state]
+    states = []
+    while node is not None:
+        states.append(node.state)
+        node = node.parent
+    return states[::-1]
 
 
 FIFOQueue       = deque
